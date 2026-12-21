@@ -164,7 +164,12 @@ export async function POST(req: NextRequest) {
       })
       .select().single()
 
-    if (error || !appt) return NextResponse.json({ error: 'Erro ao criar agendamento' }, { status: 500 })
+    if (error || !appt) {
+      if (error?.code === '23P01') {
+        return NextResponse.json({ error: 'Horário já ocupado para este profissional' }, { status: 409 })
+      }
+      return NextResponse.json({ error: 'Erro ao criar agendamento' }, { status: 500 })
+    }
 
     let whatsappSent = false
     try {
