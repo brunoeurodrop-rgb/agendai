@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import { createClient } from '@/lib/supabase-client'
-import { MessageCircle, Save, CheckCircle, XCircle, Loader2, ExternalLink, QrCode, Building2, Upload, Phone, MapPin, Sparkles } from 'lucide-react'
+import { MessageCircle, Save, CheckCircle, XCircle, Loader2, ExternalLink, QrCode, Building2, Upload, Phone, MapPin, Sparkles, Eye, EyeOff, Info } from 'lucide-react'
+import { clearWaStatusCache } from '@/lib/useWhatsAppStatus'
 import toast from 'react-hot-toast'
 
 export default function ConfiguracoesPage() {
@@ -20,6 +21,7 @@ export default function ConfiguracoesPage() {
   // WhatsApp
   const [instanceId, setInstanceId] = useState('')
   const [token, setToken] = useState('')
+  const [showToken, setShowToken] = useState(false)
   const [status, setStatus] = useState<'idle' | 'loading' | 'connected' | 'disconnected'>('idle')
   const [saving, setSaving] = useState(false)
   const [qrCode, setQrCode] = useState<string | null>(null)
@@ -128,6 +130,7 @@ export default function ConfiguracoesPage() {
     } catch {
       setStatus('disconnected')
     }
+    clearWaStatusCache()
   }
 
   async function saveWhatsapp() {
@@ -139,6 +142,7 @@ export default function ConfiguracoesPage() {
     setSaving(false)
     if (error) { toast.error('Erro ao salvar'); return }
     toast.success('Credenciais salvas!')
+    clearWaStatusCache()
     checkStatus(instanceId, token)
   }
 
@@ -157,6 +161,7 @@ export default function ConfiguracoesPage() {
         toast.success('QR Code gerado! Escaneie com o WhatsApp.')
       } else if (data.connectedPhone) {
         setStatus('connected')
+        clearWaStatusCache()
         toast.success('WhatsApp já está conectado!')
       } else {
         toast.error('Não foi possível gerar o QR Code.')
@@ -245,14 +250,14 @@ export default function ConfiguracoesPage() {
                   <label className="label">Telefone de contato</label>
                   <div className="relative">
                     <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
-                    <input className="input !pl-9" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(21) 99999-9999" />
+                    <input className="input pl-9" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(21) 99999-9999" />
                   </div>
                 </div>
                 <div>
                   <label className="label">Endereço</label>
                   <div className="relative">
                     <MapPin size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
-                    <input className="input !pl-9" value={address} onChange={e => setAddress(e.target.value)} placeholder="Rua, número, bairro, cidade" />
+                    <input className="input pl-9" value={address} onChange={e => setAddress(e.target.value)} placeholder="Rua, número, bairro, cidade" />
                   </div>
                 </div>
                 <button onClick={saveEmpresa} disabled={savingEmpresa} className="btn-primary flex items-center gap-2 w-full justify-center">
@@ -267,30 +272,6 @@ export default function ConfiguracoesPage() {
         {/* ABA WHATSAPP */}
         {tab === 'whatsapp' && (
           <>
-            {/* Aviso sobre uso correto do WhatsApp */}
-            <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4">
-              <h3 className="text-sm font-semibold text-blue-800 mb-3 flex items-center gap-2">
-                ℹ️ Boas práticas para evitar bloqueios
-              </h3>
-              <div className="space-y-2">
-                <div className="flex items-start gap-2 text-xs text-blue-700">
-                  <span className="text-green-600 font-bold mt-0.5">✅</span>
-                  <span>Use um número <strong>exclusivo do estabelecimento</strong>, nunca o número pessoal</span>
-                </div>
-                <div className="flex items-start gap-2 text-xs text-blue-700">
-                  <span className="text-green-600 font-bold mt-0.5">✅</span>
-                  <span>O sistema envia apenas mensagens <strong>automáticas e personalizadas</strong> — confirmações, lembretes e avisos</span>
-                </div>
-                <div className="flex items-start gap-2 text-xs text-blue-700">
-                  <span className="text-amber-500 font-bold mt-0.5">⚠️</span>
-                  <span>Não utilize o mesmo número para <strong>disparos manuais em massa</strong> ou promoções</span>
-                </div>
-                <div className="flex items-start gap-2 text-xs text-blue-700">
-                  <span className="text-amber-500 font-bold mt-0.5">⚠️</span>
-                  <span>Em caso de bloqueio pelo WhatsApp, crie uma <strong>nova instância na W-API</strong> com outro número</span>
-                </div>
-              </div>
-            </div>
             <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-green-50 to-white">
                 <div className="flex items-center justify-between">
@@ -320,15 +301,27 @@ export default function ConfiguracoesPage() {
               </div>
 
               <div className="p-5">
+                <div className="p-4 bg-amber-50 rounded-xl text-xs text-amber-800 mb-4 border border-amber-200 flex gap-2">
+                  <Info size={15} className="shrink-0 mt-0.5" />
+                  <p>
+                    O envio automático usa o serviço externo W-API, contratado à parte a partir de R$ 19,90/mês.
+                    Se preferir, fazemos a configuração assistida por R$ 79,90 (pagamento único).
+                  </p>
+                </div>
+
                 <div className="p-4 bg-blue-50 rounded-xl text-sm text-blue-700 mb-5 border border-blue-100">
                   <p className="font-medium mb-2">Como configurar:</p>
                   <ol className="space-y-1 text-xs list-decimal list-inside">
                     <li>Acesse <a href="https://painel.w-api.app" target="_blank" rel="noopener noreferrer" className="underline font-medium">painel.w-api.app</a> e crie uma conta</li>
-                    <li>Crie uma instância no plano Lite (R$19,90/mês) — <strong>7 dias grátis para testar</strong></li>
-                    <li>Dentro da instância, escaneie o <strong>QR Code</strong> com o WhatsApp do estabelecimento</li>
+                    <li>Crie uma instância no plano Lite (a partir de R$ 19,90/mês, cobrado pela W-API)</li>
                     <li>Copie o <strong>Instance ID</strong> e o <strong>Token</strong></li>
-                    <li>Cole os dados abaixo e clique em <strong>Salvar credenciais</strong></li>
+                    <li>Cole os dados abaixo e clique em Salvar</li>
+                    <li>Clique em <strong>Gerar QR Code</strong> e escaneie com o WhatsApp</li>
                   </ol>
+                  <a href="https://painel.w-api.app" target="_blank" rel="noopener noreferrer"
+                    className="inline-block mt-3 text-xs underline font-medium">
+                    Ver passo a passo para encontrar o Instance ID e o Token
+                  </a>
                 </div>
 
                 {/* Configuração Assistida */}
@@ -346,12 +339,12 @@ export default function ConfiguracoesPage() {
                         Nossa equipe conecta seu WhatsApp por você — criação da instância, conexão, testes e configuração das automações. Tudo prontinho em poucos minutos.
                       </p>
                       <a
-                        href="https://buy.stripe.com/28E7sEc6y9w85KkbqYcAo00"
+                        href="https://buy.stripe.com/test_28E7sEc6y9w85KkbqYcAo00"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
                       >
-                        <Sparkles size={14} /> Quero Configuração Assistida — R$79,90
+                        <Sparkles size={14} /> Quero Configuração Assistida — R$ 79,90
                       </a>
                     </div>
                   </div>
@@ -360,11 +353,19 @@ export default function ConfiguracoesPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="label">Instance ID</label>
-                    <input className="input font-mono text-sm" placeholder="Ex: LITE-W3QS38-2TW4K8" value={instanceId} onChange={e => setInstanceId(e.target.value)} />
+                    <input className="input font-mono text-sm" name="wapi_instance_ref" id="wapi_instance_ref" type="text" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} data-lpignore="true" data-1p-ignore placeholder="Ex: LITE-W3QS38-2TW4K8" value={instanceId} onChange={e => setInstanceId(e.target.value)} />
                   </div>
                   <div>
                     <label className="label">Token da instância</label>
-                    <input className="input font-mono text-sm" type="password" placeholder="Seu token da W-API" value={token} onChange={e => setToken(e.target.value)} />
+                    <div className="relative">
+                      <input className="input font-mono text-sm pr-10" name="wapi_token_ref" id="wapi_token_ref"
+                        type={showToken ? 'text' : 'password'} autoComplete="new-password" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+                        data-lpignore="true" data-1p-ignore placeholder="Seu token da W-API" value={token} onChange={e => setToken(e.target.value)} />
+                      <button type="button" onClick={() => setShowToken(v => !v)} aria-label={showToken ? 'Ocultar token' : 'Mostrar token'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                        {showToken ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -378,7 +379,7 @@ export default function ConfiguracoesPage() {
               </div>
             </div>
 
-            {instanceId && token && status === 'connected' && (
+            {instanceId && token && (
               <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
                 <div className="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-brand-light to-white">
                   <div className="flex items-center gap-3">
@@ -408,7 +409,7 @@ export default function ConfiguracoesPage() {
                         <div>
                           <CheckCircle size={40} className="text-green-500 mx-auto mb-3" />
                           <p className="text-sm text-gray-600 font-medium">WhatsApp conectado!</p>
-                          <p className="text-xs text-gray-400 mt-1">As mensagens automáticas estão ativas.</p>
+                          <p className="text-xs text-gray-400 mt-1">As mensagens automáticas serão enviadas por este número.</p>
                         </div>
                       ) : (
                         <div>
@@ -432,7 +433,7 @@ export default function ConfiguracoesPage() {
                 <MessageCircle size={18} className="text-green-500" />
                 <div>
                   <div className="text-sm font-medium text-gray-900">Criar conta na W-API</div>
-                  <div className="text-xs text-gray-400">Plano Lite a partir de R$19,90/mês — 7 dias grátis</div>
+                  <div className="text-xs text-gray-400">Serviço externo, a partir de R$ 19,90/mês, contratado à parte</div>
                 </div>
               </div>
               <ExternalLink size={16} className="text-gray-400 group-hover:text-green-500" />

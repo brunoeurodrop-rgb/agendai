@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-client'
 import { Check, ChevronRight, Plus, AlertTriangle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useWhatsAppStatus } from '@/lib/useWhatsAppStatus'
 import toast from 'react-hot-toast'
 import type { Service, Professional, Customer } from '@/types'
 
@@ -58,6 +60,7 @@ export default function AgendamentoPage() {
   const [loading, setLoading] = useState(false)
   const [dataLoading, setDataLoading] = useState(true)
   const supabase = createClient()
+  const { status: waStatus } = useWhatsAppStatus()
 
   useEffect(() => {
     Promise.all([
@@ -350,9 +353,21 @@ export default function AgendamentoPage() {
               <input className="input" placeholder="Ex: cliente preferiu tintura orgânica"
                 value={sel.notes} onChange={e => setSel(f => ({ ...f, notes: e.target.value }))} />
             </div>
-            <div className="p-3 bg-brand-light rounded-xl text-xs text-brand-dark mb-4">
-              Mensagem de confirmação será enviada automaticamente pelo WhatsApp.
-            </div>
+            {waStatus === 'connected' ? (
+              <div className="p-3 bg-brand-light rounded-xl text-xs text-brand-dark mb-4">
+                Mensagem de confirmação será enviada automaticamente pelo WhatsApp.
+              </div>
+            ) : waStatus === 'failed' ? (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 mb-4">
+                O último envio pelo WhatsApp falhou: a confirmação automática pode não ser enviada.{' '}
+                <Link href="/configuracoes" className="underline font-medium">Verificar WhatsApp</Link>
+              </div>
+            ) : waStatus !== 'loading' ? (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 mb-4">
+                WhatsApp não conectado: a confirmação automática não será enviada.{' '}
+                <Link href="/configuracoes" className="underline font-medium">Configurar WhatsApp</Link>
+              </div>
+            ) : null}
             <div className="flex gap-3">
               <button onClick={() => setStep(4)} className="btn-secondary flex-1">Voltar</button>
               <button onClick={confirm} disabled={loading} className="btn-primary flex-1">
