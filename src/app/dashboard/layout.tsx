@@ -1,14 +1,15 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-client'
 import {
   LayoutDashboard, Calendar, Plus, MessageCircle, Users,
   Scissors, UserCheck, Wallet, BarChart2, Bell, Star,
-  LogOut, Menu, X, ChevronLeft, Percent, HelpCircle, Settings, Shield, Target
+  LogOut, Menu, X, ChevronLeft, Percent, HelpCircle, Settings, Shield, Target, UserCircle
 } from 'lucide-react'
 import TrialBanner from '@/components/TrialBanner'
+import { useWhatsAppStatus } from '@/lib/useWhatsAppStatus'
 
 const nav = [
   { label: 'Dashboard',     href: '/dashboard',    icon: LayoutDashboard, group: 'Principal' },
@@ -36,7 +37,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [open, setOpen] = useState(false)
   const [dateStr, setDateStr] = useState('')
   const [userName, setUserName] = useState('')
+  const [userEmail, setUserEmail] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const { status: waStatus } = useWhatsAppStatus()
   const showBack = !ROOT_PAGES.includes(pathname)
 
   useEffect(() => {
@@ -48,6 +53,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     const { data: profile } = await supabase.from('profiles').select('name, email').eq('id', user.id).single()
+    setUserEmail(profile?.email || user.email || '')
     if (profile) {
       setUserName(profile.name || profile.email || '')
       setIsAdmin(user.email === ADMIN_EMAIL)
@@ -59,6 +65,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push('/login')
   }
 
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
   const initials = userName
     ? userName.trim().split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase()
     : '...'
@@ -67,10 +81,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <aside className="flex flex-col h-full bg-white border-r border-gray-100 w-52 shrink-0">
       <div className="px-5 py-5 border-b border-gray-100">
         <div className="text-xl font-bold text-brand">Está<span className="text-gray-900"> Agendado</span></div>
-        <div className="flex items-center gap-1.5 mt-1">
-          <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span className="text-xs text-gray-400">WhatsApp ativo</span>
-        </div>
+        {waStatus === 'loading' ? (
+          <div className="flex items-center gap-1.5 mt-1">
+            <span className="w-2 h-2 rounded-full bg-gray-300"></span>
+            <span className="text-xs text-gray-400">Verificando WhatsApp...</span>
+          </div>
+        ) : (
+          <Link href="/configuracoes" onClick={() => setOpen(false)} className="flex items-center gap-1.5 mt-1 hover:underline">
+            <span className={`w-2 h-2 rounded-full ${
+              waStatus === 'connected' ? 'bg-emerald-400' : waStatus === 'failed' ? 'bg-red-500' : 'bg-amber-400'
+            }`}></span>
+            <span className={`text-xs ${
+              waStatus === 'connected' ? 'text-gray-400' : waStatus === 'failed' ? 'text-red-500' : 'text-amber-600'
+            }`}>
+              {waStatus === 'connected' ? 'WhatsApp conectado'
+                : waStatus === 'failed' ? 'WhatsApp com falha'
+                : waStatus === 'disconnected' ? 'WhatsApp desconectado'
+                : 'WhatsApp não configurado'}
+            </span>
+          </Link>
+        )}
       </div>
       <nav className="flex-1 py-4 px-3 overflow-y-auto">
         {groups.map(group => (
@@ -162,8 +192,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             )}
           </div>
           <div className="md:hidden text-lg font-bold text-brand">Está<span className="text-gray-900"> Agendado</span></div>
-          <div className="w-8 h-8 rounded-full bg-brand-light text-brand-dark text-xs font-semibold flex items-center justify-center" title={userName}>
-            {initials}
+          <div className="relative" ref={menuRef}>
+            <button onClick={() => setMenuOpen(o => !o)} aria-label="Menu da conta"
+              className="w-8 h-8 rounded-full bg-brand-light text-brand-dark text-xs font-semibold flex items-center justify-center">
+              {initials}
+            </button>
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-60 bg-white border border-gray-100 rounded-xl shadow-lg z-50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-gray-100">
+                  <div className="text-sm font-medium text-gray-900 truncate">{userName || 'Minha conta'}</div>
+                  <div className="text-xs text-gray-400 truncate">{userEmail}</div>
+                </div>
+                <div className="p-1.5">
+                  <Link href="/dashboard/conta" onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+                    <UserCircle size={16} /> Minha conta
+                  </Link>
+                  <button onClick={logout}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 w-full">
+                    <LogOut size={16} /> Sair
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
         <main className="flex-1 overflow-y-auto p-6 md:p-8">
