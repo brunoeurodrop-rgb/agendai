@@ -360,12 +360,12 @@ export default function AgendamentoPage() {
             ) : waStatus === 'failed' ? (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 mb-4">
                 O último envio pelo WhatsApp falhou: a confirmação automática pode não ser enviada.{' '}
-                <Link href="/configuracoes" className="underline font-medium">Verificar WhatsApp</Link>
+                <Link href="/configuracoes?tab=whatsapp" className="underline font-medium">Verificar WhatsApp</Link>
               </div>
             ) : waStatus !== 'loading' ? (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 mb-4">
                 WhatsApp não conectado: a confirmação automática não será enviada.{' '}
-                <Link href="/configuracoes" className="underline font-medium">Configurar WhatsApp</Link>
+                <Link href="/configuracoes?tab=whatsapp" className="underline font-medium">Configurar WhatsApp</Link>
               </div>
             ) : null}
             <div className="flex gap-3">

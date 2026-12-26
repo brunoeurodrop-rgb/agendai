@@ -87,7 +87,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <span className="text-xs text-gray-400">Verificando WhatsApp...</span>
           </div>
         ) : (
-          <Link href="/configuracoes" onClick={() => setOpen(false)} className="flex items-center gap-1.5 mt-1 hover:underline">
+          <Link href="/configuracoes?tab=whatsapp" onClick={() => setOpen(false)} className="flex items-center gap-1.5 mt-1 hover:underline">
             <span className={`w-2 h-2 rounded-full ${
               waStatus === 'connected' ? 'bg-emerald-400' : waStatus === 'failed' ? 'bg-red-500' : 'bg-amber-400'
             }`}></span>

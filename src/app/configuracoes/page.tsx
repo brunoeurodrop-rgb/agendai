@@ -29,7 +29,11 @@ export default function ConfiguracoesPage() {
 
   const supabase = createClient()
 
-  useEffect(() => { init() }, [])
+  useEffect(() => {
+    init()
+    // Abre direto na aba WhatsApp quando o link traz ?tab=whatsapp
+    if (new URLSearchParams(window.location.search).get('tab') === 'whatsapp') setTab('whatsapp')
+  }, [])
 
   async function init() {
     const { data: { user } } = await supabase.auth.getUser()
